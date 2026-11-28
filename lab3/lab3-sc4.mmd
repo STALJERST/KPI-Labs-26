@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+
+    User->>UI: sendMessage(conversationId, longContent)
+    activate UI
+
+    UI->>Service: submitMessage(userId, conversationId, longContent)
+    activate Service
+
+    Service->>Service: validateContent(longContent)
+
+    break Довжина повідомлення перевищує 2048 символів
+        Service-->>UI: validationError("Перевищено допустимий ліміт: максимум 2048 символів")
+    end
+
+    deactivate Service
+    deactivate UI

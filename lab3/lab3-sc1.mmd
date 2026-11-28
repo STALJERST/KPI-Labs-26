@@ -1,0 +1,31 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+    participant CPRepo as ConversationParticipantRepository
+    participant MsgRepo as MessageRepository
+
+    User->>UI: sendMessage(conversationId, content)
+    activate UI
+
+    UI->>Service: submitMessage(userId, conversationId, content)
+    activate Service
+
+    Service->>Service: validateContent(content)
+
+    Service->>CPRepo: isParticipant(userId, conversationId)
+    activate CPRepo
+    CPRepo-->>Service: participantStatus(true)
+    deactivate CPRepo
+
+    Service->>MsgRepo: saveMessage(userId, conversationId, content)
+    activate MsgRepo
+    MsgRepo-->>Service: savedMessage(messageId, sentAt)
+    deactivate MsgRepo
+
+    Service-->>UI: messageSent(messageId, sentAt)
+    deactivate Service
+
+    UI-->>User: showSuccessConfirmation(messageId, sentAt)
+    deactivate UI

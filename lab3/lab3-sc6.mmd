@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+    participant AttRepo as AttachmentRepository
+
+    User->>UI: sendMessageWithAttachment(conversationId, content, file)
+    activate UI
+
+    UI->>Service: submitMessageWithAttachment(userId, conversationId, content, fileMetadata)
+    activate Service
+
+    Service->>AttRepo: validateAttachmentSize(fileMetadata.size_bytes)
+    activate AttRepo
+    AttRepo-->>Service: validationResult(false, 15728640)
+    deactivate AttRepo
+
+    break Розмір файлу перевищує ліміт у 10 МБ (size_bytes > 10485760)
+        Service-->>UI: attachmentLimitError("Розмір файлу перевищує допустимий ліміт у 10 МБ")
+        UI-->>User: showErrorMessage("Помилка: розмір вкладення перевищує допустимий ліміт 10 МБ")
+    end
+
+    deactivate Service
+    deactivate UI

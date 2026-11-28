@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+
+    User->>UI: sendMessage(conversationId, content)
+    activate UI
+
+    loop Повторна спроба підключення (до 3 разів)
+        UI-xService: retrySubmitMessage(userId, conversationId, content)
+        Note over UI,Service: Мережевий таймаут / Сервіс недоступний (Connection Refused)
+    end
+
+    break Відсутність з'єднання із сервером
+        Note over UI: Клієнт фіксує помилку зв'язку за таймаутом
+        UI-->>User: showConnectionError("Помилка з'єднання із сервісом. Спробуйте пізніше")
+    end
+
+    deactivate UI

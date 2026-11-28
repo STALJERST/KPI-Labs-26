@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+
+    User->>UI: sendMessage(conversationId, "")
+    activate UI
+
+    UI->>Service: submitMessage(userId, conversationId, "")
+    activate Service
+
+    Service->>Service: validateContent("")
+
+    break Вміст повідомлення порожній (length == 0)
+        Service-->>UI: validationError("Повідомлення не може бути порожнім")
+    end
+
+    deactivate Service
+    deactivate UI
