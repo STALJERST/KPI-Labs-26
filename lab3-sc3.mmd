@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as MessengerUI
+    participant Service as MessageService
+    participant CPRepo as ConversationParticipantRepository
+
+    User->>UI: sendMessage(conversationId, content)
+    activate UI
+
+    UI->>Service: submitMessage(userId, conversationId, content)
+    activate Service
+
+    Service->>Service: validateContent(content)
+
+    Service->>CPRepo: isParticipant(userId, conversationId)
+    activate CPRepo
+    CPRepo-->>Service: participantStatus(false)
+    deactivate CPRepo
+
+    break Користувач не є учасником розмови
+        Service-->>UI: accessDeniedError("Користувач не є учасником цієї розмови")
+        UI-->>User: showErrorAlert("Доступ заборонено: ви не є учасником розмови")
+    end
+
+    deactivate Service
+    deactivate UI

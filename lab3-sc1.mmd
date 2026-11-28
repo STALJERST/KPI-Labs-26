@@ -1,4 +1,5 @@
 sequenceDiagram
+    autonumber
     actor User
     participant UI as MessengerUI
     participant Service as MessageService
@@ -13,28 +14,18 @@ sequenceDiagram
 
     Service->>Service: validateContent(content)
 
-    alt Content is not empty
-        Service->>CPRepo: isParticipant(userId, conversationId)
-        activate CPRepo
-        CPRepo-->>Service: participationStatus
-        deactivate CPRepo
+    Service->>CPRepo: isParticipant(userId, conversationId)
+    activate CPRepo
+    CPRepo-->>Service: participantStatus(true)
+    deactivate CPRepo
 
-        alt User is a participant
-            Service->>MsgRepo: saveMessage(userId, conversationId, content)
-            activate MsgRepo
-            MsgRepo-->>Service: savedMessage(messageId, sentAt)
-            deactivate MsgRepo
+    Service->>MsgRepo: saveMessage(userId, conversationId, content)
+    activate MsgRepo
+    MsgRepo-->>Service: savedMessage(messageId, sentAt)
+    deactivate MsgRepo
 
-            Service-->>UI: MessageSent(messageId, sentAt)
-        else User is not a participant
-            Service-->>UI: AccessDenied
-        end
-
-    else Content is empty
-        Service-->>UI: ValidationError
-    end
-
+    Service-->>UI: messageSent(messageId, sentAt)
     deactivate Service
 
-    UI-->>User: showResult()
+    UI-->>User: showSuccessConfirmation(messageId, sentAt)
     deactivate UI
