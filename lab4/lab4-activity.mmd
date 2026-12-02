@@ -1,0 +1,31 @@
+flowchart TD
+    S((Початок)) --> U[User: sendMessage / sendMessageWithAttachment]
+    U --> UI[MessengerUI: submitMessage до MessageService]
+    UI --> A{Сервіс доступний?}
+    A -- Ні --> R[UI повторює запит до 3 разів]
+    R --> B{Відповідь отримано?}
+    B -- Ні --> NET[UI показує showConnectionError користувачу]
+    NET --> E1((Кінець: помилка зв'язку))
+    B -- Так --> C[MessageService: validateContent]
+    A -- Так --> C
+    C --> D{Вміст непорожній?}
+    D -- Ні --> ERR1[Service надсилає validationError порожнього вмісту]
+    D -- Так --> L{Довжина =< 2048?}
+    L -- Ні --> ERR2[Service надсилає validationError ліміту]
+    L -- Так --> P[ConversationParticipantRepository: isParticipant]
+    P --> Q{Користувач учасник?}
+    Q -- Ні --> ERR3[Service надсилає accessDeniedError]
+    Q -- Так --> F{Є вкладення?}
+    F -- Ні --> SAVE[MessageRepository: saveMessage]
+    F -- Так --> ATT[AttachmentRepository: validateAttachmentSize]
+    ATT --> SIZE{Розмір =< 10 MiB?}
+    SIZE -- Ні --> ERR4[Service надсилає attachmentLimitError]
+    SIZE -- Так --> SAVE
+    SAVE --> OK[Service повертає messageSent messageId, sentAt]
+    OK --> SHOW[UI надсилає користувачу showSuccessConfirmation]
+    SHOW --> END((Кінець: повідомлення збережене))
+    ERR1 --> DISPLAY[UI показує помилку користувачу]
+    ERR2 --> DISPLAY
+    ERR3 --> DISPLAY
+    ERR4 --> DISPLAY
+    DISPLAY --> E2((Кінець: відхилено без збереження))
