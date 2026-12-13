@@ -1,0 +1,44 @@
+Згенеруй UML Component Diagram у синтаксисі Mermaid `C4Component` для процесу надсилання повідомлення за вимогами:
+
+# Компоненти
+
+| Компонент | Відповідальність |
+|---|---|
+| `MessengerUI` | Приймає дію користувача, передає запит, показує результат; сам фіксує таймаут і помилку з'єднання. |
+| `Message API` | Серверна межа для запитів `submitMessage(...)` та `submitMessageWithAttachment(...)`; повертає успіх або прикладну помилку. Окремий HTTP/API компонент - архітектурне уточнення виклику UI -> `MessageService`. |
+| `MessageService` | Fail-fast валідація вмісту, координація перевірки участі, ліміту вкладення та збереження. Для невалідних даних повертає помилку без запису. |
+| `ConversationParticipantRepository` | Перевіряє `isParticipant(userId, conversationId)` для `CONVERSATION_PARTICIPANT`. |
+| `MessageRepository` | Зберігає `MESSAGE`, повертає `messageId` і `sentAt`. |
+| `AttachmentRepository` | Перевіряє `size_bytes` (ліміт 10 MiB) і, для допустимого вкладення, зберігає його метадані у `ATTACHMENT`. Не зберігає тіло файлу. |
+| `Messenger Database` | Зберігає сутності `USER`, `CONVERSATION`, `CONVERSATION_PARTICIPANT`, `MESSAGE`, `ATTACHMENT`. |
+
+Створення акаунта, перегляд історії, створення розмов, групове адміністрування, доставка/прочитання повідомлень та файлове сховище не входять до компонентного шляху US-1.
+
+# Інтерфейси
+
+| Інтерфейс | Тип | Надає | Потребує |
+|---|---|---|---|
+| `IMessageSubmission` | provided API | `Message API` | `MessengerUI` |
+| `IMessageUseCases` | provided application | `MessageService` | `Message API` |
+| `IParticipantLookup` | provided data access | `ConversationParticipantRepository` | `MessageService` |
+| `IAttachmentMetadata` | provided data access | `AttachmentRepository` | `MessageService` |
+| `IMessagePersistence` | provided data access | `MessageRepository` | `MessageService` |
+| `IMessengerStore` | provided persistence | `Messenger Database` | три репозиторії |
+
+Помилка недоступності API не є відповіддю `IMessageSubmission`: після таймауту UI показує `showConnectionError(...)`.
+
+# трасування
+
+*  Користувач -> UI -> Message API -> `MessageService`
+*  `MessageService` -> `ConversationParticipantRepository`
+*  `MessageService` -> `AttachmentRepository`
+*  `MessageService` -> `MessageRepository`
+*  Репозиторії -> БД
+
+Вимоги прийняття
+- Познач `Messenger System` як межу системи: компоненти та БД розташуй усередині, користувача - зовні.
+- Побудуй направлені зв'язки: користувач -> UI -> API -> сервіс -> відповідні репозиторії -> БД.
+- Для інтерфейсів покажи, хто їх надає та хто потребує: `provides <interface>` в описі компонента-провайдера, `requires <interface>` у зв'язку до нього.
+- Не домальовуй компоненти, протоколи, інтеграції, поведінку або сховище, відсутні в цьому промті.
+- Не перетворюй діаграму на sequence/activity: не додавай умовні гілки, послідовні кроки, таймери чи retry loop.
+

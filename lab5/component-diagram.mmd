@@ -1,0 +1,29 @@
+C4Component
+title Messenger — Component Diagram (US-1: надсилання повідомлення)
+
+Person(user, "Зареєстрований користувач", "Надсилає текстове повідомлення або повідомлення з вкладенням")
+
+Container_Boundary(messenger, "Messenger System") {
+    Component(ui, "MessengerUI", "Client UI", "Приймає дію, надсилає команду, показує результат і локальну помилку таймауту")
+    Component(api, "Message API", "Server boundary; transport TBD", "Надає IMessageSubmission: submitMessage(...) та submitMessageWithAttachment(...). Окремий API-шар — архітектурне уточнення")
+    Component(service, "MessageService", "Application service", "Надає IMessageUseCases; координує валідацію, перевірки й збереження")
+
+    Component(participantRepo, "ConversationParticipantRepository", "Data Access", "Надає IParticipantLookup: isParticipant(userId, conversationId); читає CONVERSATION_PARTICIPANT")
+    Component(attachmentRepo, "AttachmentRepository", "Data Access", "Надає IAttachmentMetadata: перевірка size_bytes та збереження метаданих ATTACHMENT; тіло файла не зберігає")
+    Component(messageRepo, "MessageRepository", "Data Access", "Надає IMessagePersistence: зберігає MESSAGE і повертає messageId, sentAt")
+    ComponentDb(db, "Messenger Database", "DB technology TBD", "Надає IMessengerStore; сутності USER, CONVERSATION, CONVERSATION_PARTICIPANT, MESSAGE, ATTACHMENT")
+}
+
+Rel(user, ui, "надсилає повідомлення")
+Rel(ui, api, "requires IMessageSubmission", "transport TBD")
+Rel(api, service, "requires IMessageUseCases")
+Rel(service, participantRepo, "requires IParticipantLookup")
+Rel(service, attachmentRepo, "requires IAttachmentMetadata")
+Rel(service, messageRepo, "requires IMessagePersistence")
+Rel(participantRepo, db, "requires IMessengerStore")
+Rel(attachmentRepo, db, "requires IMessengerStore")
+Rel(messageRepo, db, "requires IMessengerStore")
+
+%% Зовнішні інтеграції Payment, SMS/Email, OAuth/Identity Provider та External API
+%% не підтверджені попередніми моделями й навмисно не мають компонентів/зв'язків тут.
+%% Порядок перевірок є суперечливим між ADR Lab-3 та activity Lab-4; див. lab5/audit.md.
